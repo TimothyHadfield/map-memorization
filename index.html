@@ -654,7 +654,7 @@
         /* Selected Country Count Badge */
         .selection-count {
             position: fixed;
-            top: 80px;
+            top: 92px;
             right: 20px;
             background: rgba(102, 126, 234, 0.9);
             padding: 10px 20px;
@@ -1325,7 +1325,7 @@
 
                     const icon = L.divIcon({
                         className: 'leaflet-category-marker',
-                        html: clone.outerHTML,
+                        html: clone, // the element itself: its HTML text would lose the ticks
                         iconSize: null,
                         iconAnchor: [0, 0]
                     });
@@ -1803,7 +1803,7 @@
             let b = MapData.boundsOf(inQuiz);
             // Russia among European countries: frame Europe, with Russia up to the Urals, so the small countries can be told apart
             const rest = MapData.boundsOf(inQuiz.filter(f => getCountryIsoWithFallback(f) !== 'RUS'));
-            if (rest && rest.e < 60 && b.e > 60 && rest.s > 30) b = { ...rest, e: 60, n: Math.max(rest.n, 70) };
+            if (rest && rest.e < 60 && b.e > 60 && rest.s > 30) b = { ...rest, e: 60, n: 71.2 };
             return b ? L.latLngBounds([b.s, b.w], [b.n, b.e]) : L.latLngBounds([[-60, -180], [80, 180]]);
         }
 

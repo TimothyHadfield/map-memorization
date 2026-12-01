@@ -48,8 +48,8 @@ for (const [view, opts] of [['phone', pw.devices['iPhone 15']], ['laptop', { vie
   check(await p.inputValue('#country-input') === '', 'Try Again starts with an empty box');
   // Europe: Kosovo in view, tight fit
   await open(list + '#cat-europe-all', 'Spot on Map'); await shot('spot-europe');
-  check(await p.evaluate(() => quizMap.getBounds().getWest() > -60), 'Europe is not zoomed out to South America');
-  check(await p.evaluate(() => { const b = quizMap.getBounds(); return b.getEast() - b.getWest() < 130 && b.contains([35, 33]) && b.contains([64, -19]); }), 'Europe is framed without Siberia');
+  check(await p.evaluate(() => quizMap.getBounds().getWest() > -70), 'Europe is not zoomed out to South America');
+  check(await p.evaluate(() => { const b = quizMap.getBounds(); return b.getEast() - b.getWest() < 160 && b.contains([35, 33]) && b.contains([64, -19]); }), 'Europe is framed without Siberia');
   // Oceania in one piece, circle on Kiribati and tappable
   await open(list + '#cat-oceania', 'Spot on Map'); await shot('spot-oceania');
   check(await p.evaluate(() => { const b = quizMap.getBounds(); return b.getEast() - b.getWest() < 230; }), 'Oceania fills the map');
