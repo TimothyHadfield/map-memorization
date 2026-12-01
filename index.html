@@ -709,6 +709,9 @@
             }
 
             .category-group {
+                display: inline-block; /* else Safari carries the last margin into the next column */
+                width: 100%;
+                box-sizing: border-box;
                 break-inside: avoid;
                 margin-bottom: 8px;
                 padding: 4px 10px;

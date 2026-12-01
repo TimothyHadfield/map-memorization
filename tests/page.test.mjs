@@ -29,6 +29,12 @@ for (const [view, opts] of [['phone', pw.devices['iPhone 15']], ['laptop', { vie
     const r = await p.locator(list + '#' + id).first().boundingBox();
     check(r && r.x >= 0 && r.x + r.width <= p.viewportSize().width, `${id} is on screen sideways`);
   }
+  if (view === 'phone') for (const w of [320, 393]) {
+    await p.setViewportSize({ width: w, height: 659 }); await p.waitForTimeout(200);
+    const t = await p.evaluate(() => { const r = [...document.querySelectorAll('.category-overlay .category-group')].map(x => x.getBoundingClientRect()); const l = Math.min(...r.map(x => x.left)); const m = f => Math.min(...r.filter(f).map(x => x.top)); return [m(x => x.left < l + 5), m(x => x.left > l + 5)]; });
+    check(Math.abs(t[0] - t[1]) < 1, `both columns start level at ${w} (${t})`);
+    if (w === 393) await shot('menu-cols');
+  }
   await p.locator(list + '#cat-europe-all').first().click(); await p.waitForTimeout(200);
   check(await p.evaluate(() => getSelectedCountries().length === COUNTRY_DATA.categories.europe.length), 'Europe ticks every subregion');
   check(await p.locator(list + '#cat-europe-north').first().isChecked(), 'subregion shows ticked');
