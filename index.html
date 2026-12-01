@@ -18,6 +18,10 @@
             box-sizing: border-box;
         }
 
+        button, input, select {
+            font-family: inherit;
+        }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
@@ -695,7 +699,11 @@
                 display: block;
                 flex: 1;
                 overflow-y: auto;
+                min-height: 0;
                 padding: 8px 8px 84px;
+            }
+
+            .category-columns {
                 columns: 2;
                 column-gap: 8px;
             }
@@ -802,7 +810,7 @@
         </div>
         <div class="menu-map-container">
             <div id="menu-map"></div>
-            <div class="category-overlay">
+            <div class="category-overlay"><div class="category-columns">
                 <!-- North/Central America -->
                 <div class="category-group cat-north-america">
                     <h3>
@@ -950,7 +958,7 @@
                         <label for="cat-smallest-32">32 Smallest</label>
                     </div>
                 </div>
-            </div>
+            </div></div>
         </div>
         <div class="selection-count" id="selection-count">0 countries selected</div>
         <div class="start-quiz-container" id="start-quiz-container">
@@ -998,7 +1006,7 @@
 
     <!-- Results Screen -->
     <div id="results-screen" class="screen">
-        <div class="header">
+        <div class="header" style="align-self: stretch;">
             <div style="width: 40px;"></div>
             <h1>Results</h1>
             <div style="width: 40px;"></div>
@@ -1386,6 +1394,7 @@
             if (!geoJsonData || !menuMap) return;
 
             const layer = L.geoJSON(geoJsonData, {
+                smoothFactor: 0.5,
                 style: {
                     fillColor: '#F4D03F',
                     fillOpacity: 1,
@@ -1717,6 +1726,7 @@
                 countryLayers = {};
 
                 const layer = L.geoJSON({ type: 'FeatureCollection', features }, {
+                    smoothFactor: 0.5,
                     style: (feature) => {
                         const iso = getCountryIsoWithFallback(feature);
                         const isQuizCountry = AppState.quiz.countries.includes(iso);
@@ -1789,7 +1799,11 @@
         }
 
         function calculateBounds(features) {
-            const b = MapData.boundsOf(features.filter(f => AppState.quiz.countries.includes(getCountryIsoWithFallback(f))));
+            const inQuiz = features.filter(f => AppState.quiz.countries.includes(getCountryIsoWithFallback(f)));
+            let b = MapData.boundsOf(inQuiz);
+            // Russia among European countries: frame Europe, with Russia up to the Urals, so the small countries can be told apart
+            const rest = MapData.boundsOf(inQuiz.filter(f => getCountryIsoWithFallback(f) !== 'RUS'));
+            if (rest && rest.e < 60 && b.e > 60 && rest.s > 30) b = { ...rest, e: 60, n: Math.max(rest.n, 70) };
             return b ? L.latLngBounds([b.s, b.w], [b.n, b.e]) : L.latLngBounds([[-60, -180], [80, 180]]);
         }
 

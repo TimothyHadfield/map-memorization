@@ -1,7 +1,7 @@
 # progress.md: Tim's Geoguesser (map-memorization)
 
 ## START HERE
-Last updated 2026-10-16. Read `CLAUDE.md` first (file map, how to run and test), then this file.
+Last updated 2026-12-01. Read `CLAUDE.md` first (file map, how to run and test), then this file.
 
 ## Goal right now
 None set by Tim. The app is published and working; the 2026-10-16 sweep fixed clear bugs only.
@@ -14,8 +14,10 @@ None set by Tim. The app is published and working; the 2026-10-16 sweep fixed cl
 | Type In quiz | Works |
 | Spot on Map quiz | Works, incl. small-country circles and 3-try reveal |
 | Timed mode, settings | Work |
-| Results screen | Works; Back/Try Again buttons sit below the fold on iPhone |
-| Tests | None (no suite); verified with phone-view |
+| Results screen | Works, buttons above the fold |
+| Tests | `tests/map.test.mjs`, `tests/page.test.mjs` (see CLAUDE.md) |
+
+- 2026-12-01: the map is 0.5 MB instead of 4.67 MB over the wire (throttled phone, before: 30.5 s to a usable map). Every one of the 258 outlines and 4,294 rings kept; sharper outlines load per country when zoomed in. Fixed: Kiribati's circle was in Africa; Oceania split across the map's two ends; Europe zoomed out to the Azores; answer box kept its text after Try Again; a revealed country kept flashing; unreadable saved settings broke the page. Phone: the region list is docked under the map.
 
 - 2026-10-16 sweep: fixed whole-region quizzes missing 13 countries, Spot-on-Map timer going below zero after a reveal, iPhone curly apostrophe/accents in Type In, a 404 on every load; added aria-labels, meta description, defer/preconnect. Report: `laptop-ops/coding-and-claude/reports/sweep-2026-10-16/map-memorization.md`.
 
@@ -29,7 +31,6 @@ None.
 
 ## Traps
 - No accounts or backend, so no test account is needed.
-- Country outlines load from raw.githubusercontent.com at runtime; if that is down the app shows an alert.
 - See CLAUDE.md Traps.
 
 ## Decisions
