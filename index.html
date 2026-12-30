@@ -1149,6 +1149,8 @@
         // ===============================
         document.addEventListener('DOMContentLoaded', () => {
             setupDialog();
+            history.replaceState(null, '');   // a reload always starts on the menu
+            window.addEventListener('popstate', handleBrowserBack);
             loadSettings();
             initMenuMap();
             loadGeoJson();
@@ -1595,6 +1597,27 @@
 
             if (screenId === 'menu-screen' && menuMap) {
                 setTimeout(() => menuMap.invalidateSize(), 100);
+            }
+            syncHistoryStep();
+        }
+
+        // Every screen past the menu shares one browser history step, so the phone's Back
+        // goes to the menu (asking first during a quiz) instead of leaving the site.
+        const onHistoryStep = () => !!(history.state && history.state.pastMenu);
+
+        function syncHistoryStep() {
+            const pastMenu = AppState.currentScreen !== 'menu-screen';
+            if (pastMenu && !onHistoryStep()) history.pushState({ pastMenu: true }, '');
+            else if (!pastMenu && onHistoryStep()) history.back();
+        }
+
+        function handleBrowserBack() {
+            if (onHistoryStep() || AppState.currentScreen === 'menu-screen') return;
+            if (AppState.currentScreen === 'quiz-screen') {
+                syncHistoryStep();   // stay in the quiz until they say yes
+                confirmQuit();
+            } else {
+                showScreen('menu-screen');
             }
         }
 

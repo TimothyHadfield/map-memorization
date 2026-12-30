@@ -9,7 +9,7 @@ const b = await pw.webkit.launch({ headless: true });
 for (const [view, opts] of [['phone', pw.devices['iPhone 15']], ['laptop', { viewport: { width: 1440, height: 900 } }]]) {
   const check = (ok, msg) => { if (!ok) failed++; console.log(ok ? 'ok  ' : 'FAIL', view, msg); };
   const c = await b.newContext(opts);
-  await c.addInitScript(() => localStorage.setItem('tims-geoguesser-scores', '{"old-type-in":{"accuracy":80,"time":5}}'));
+  await c.addInitScript(() => { if (location.href.startsWith('http')) localStorage.setItem('tims-geoguesser-scores', '{"old-type-in":{"accuracy":80,"time":5}}'); });
   const p = await c.newPage(); const errors = []; const details = [];
   p.on('pageerror', e => errors.push(e.message));
   p.on('request', r => /detail\//.test(r.url()) && details.push(r.url()));
@@ -20,7 +20,7 @@ for (const [view, opts] of [['phone', pw.devices['iPhone 15']], ['laptop', { vie
     await p.locator(region).first().click();
     await p.click('.start-quiz-btn'); await p.click('text=' + type); await p.waitForTimeout(500);
   };
-  await p.goto(url); await p.waitForFunction('geoJsonData', null, { timeout: 60000 }); await p.waitForTimeout(600);
+  await p.goto('about:blank'); await p.goto(url); await p.waitForFunction('geoJsonData', null, { timeout: 60000 }); await p.waitForTimeout(600);
   await shot('menu');
   const list = view === 'phone' ? '.category-overlay ' : '#menu-map ';
   check(details.length === 0, 'menu fetches no sharp outlines');
@@ -52,6 +52,29 @@ for (const [view, opts] of [['phone', pw.devices['iPhone 15']], ['laptop', { vie
   check(btn.y + btn.height <= p.viewportSize().height, 'Try Again is above the fold'); await shot('results');
   await p.locator('#results-screen .results-btn.primary').click(); await p.waitForTimeout(300);
   check(await p.inputValue('#country-input') === '', 'Try Again starts with an empty box');
+  // Back: asks first in a quiz and keeps it, then goes to the menu; from the menu it leaves
+  const back = async () => { await p.goBack({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(300); return p.evaluate(() => typeof AppState === 'undefined' ? 'left the site' : AppState.currentScreen).catch(() => 'left the site'); };
+  await p.fill('#country-input', 'Chile');
+  for (const n of [1, 2]) {
+    const at = await back();
+    check(at === 'quiz-screen' && await p.locator('#app-dialog.active').count() === 1, `Back in a quiz asks first (${n}, ${at})`);
+    if (at !== 'quiz-screen') { await p.goto(url); await p.waitForFunction('geoJsonData'); await open(list + '#cat-sa', 'Type In'); await p.fill('#country-input', 'Chile'); continue; }
+    if (n === 1) await shot('back-asks');
+    await p.click('#app-dialog-cancel');
+  }
+  check(await p.textContent('#quiz-progress') === '1 / 12', 'Cancel keeps the quiz going');
+  if (await back() === 'quiz-screen') await p.click('#app-dialog-ok');
+  await p.waitForTimeout(300);
+  check(await p.evaluate(() => typeof AppState !== 'undefined' && AppState.currentScreen === 'menu-screen').catch(() => false), 'OK quits to the menu');
+  if (!/^http/.test(p.url())) { await p.goto(url); await p.waitForFunction('geoJsonData'); }
+  for (const how of ['quiz type page', 'results']) {
+    await open(list + '#cat-sa', 'Type In');
+    await p.evaluate((h) => h === 'results' ? endQuiz() : showScreen('quiz-select-screen'), how);
+    const at = await back(); check(at === 'menu-screen', `Back from the ${how} goes to the menu (${at})`);
+    if (at !== 'menu-screen') { await p.goto(url); await p.waitForFunction('geoJsonData'); }
+  }
+  check(await back() === 'left the site', 'Back from the menu still leaves');
+  await p.goto(url); await p.waitForFunction('geoJsonData'); await p.waitForTimeout(600);
   // Europe: Kosovo in view, tight fit
   await open(list + '#cat-europe-all', 'Spot on Map'); await shot('spot-europe');
   check(await p.evaluate(() => quizMap.getBounds().getWest() > -70), 'Europe is not zoomed out to South America');
